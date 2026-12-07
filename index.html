@@ -49,16 +49,15 @@
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <span id="cloudBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/40 font-medium">
             <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            Sistem Cloud & Gmail Aktif
+            Cloud & Gmail Aktif
           </span>
-          <span id="sheetsBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-medium">
-            📊 Google Sheets: Terhubung
+          <span id="gpsTopBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/40 font-medium">
+            📍 Kunci Lokasi GPS Aktif (100m)
           </span>
           <span id="lockStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-medium">
             Absen Terbuka
           </span>
         </div>
-        <!-- Tombol Admin tersembunyi untuk pegawai biasa; muncul jika klik 3x tulisan 'Batas Absen' atau buka ?admin=1 -->
         <button type="button" id="btnOpenAdminTop" class="hidden text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-600 transition items-center gap-1.5 font-medium cursor-pointer">
           <span>⚙️</span> Panel Admin
         </button>
@@ -90,7 +89,7 @@
       </div>
       <h2 class="text-lg font-bold text-slate-900">Verifikasi Akun Gmail Pribadi</h2>
       <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
-        Untuk mencegah titip absen, setiap pegawai wajib masuk menggunakan <strong>akun Google (Gmail) pribadi</strong>. Satu akun Gmail otomatis dikunci permanen untuk <strong>1 nama pegawai</strong>.
+        Untuk mencegah titip absen & absen dari luar kantor, setiap pegawai wajib masuk menggunakan <strong>akun Google (Gmail) pribadi</strong> dan mengaktifkan <strong>izin lokasi (GPS)</strong> di area LPKA Kelas II Yogyakarta.
       </p>
 
       <div class="mt-6 space-y-3">
@@ -119,6 +118,14 @@
             </div>
           </div>
           <button type="button" id="btnLogout" class="text-xs text-red-600 hover:bg-red-50 px-2.5 py-1 rounded-lg font-medium border border-red-200 shrink-0 cursor-pointer">Keluar</button>
+        </div>
+
+        <!-- Status Jarak GPS Real-time -->
+        <div id="gpsStatusBanner" class="bg-blue-50 border-b border-blue-100 px-5 py-2.5 flex items-center justify-between gap-2 text-xs">
+          <span id="gpsDistanceText" class="text-blue-800 font-medium">📍 Mendeteksi lokasi GPS Anda...</span>
+          <button type="button" id="btnRefreshGps" class="text-[11px] bg-white hover:bg-blue-100 text-blue-700 px-2.5 py-1 rounded-md border border-blue-200 font-semibold shrink-0 cursor-pointer">
+            Cek Ulang GPS
+          </button>
         </div>
 
         <!-- Overlay Terkunci Di Luar Jam 07:00 - 08:00 WIB -->
@@ -189,6 +196,7 @@
                 <span>8. Dinas Siang</span>
               </label>
             </div>
+            <p class="text-[11px] text-slate-500 mt-1.5">*Status <strong>Hadir Apel</strong> wajib berada di area kantor LPKA (maks. 100 meter). Status Izin/Sakit/DL/Cuti tetap bisa diisi dari luar kantor.</p>
           </div>
 
           <div id="signatureWrapper">
@@ -276,7 +284,7 @@
     </section>
   </main>
 
-  <!-- MODAL KHUSUS ADMIN (HANYA BISA DIBUKA DENGAN PIN ADMIN) -->
+  <!-- MODAL KHUSUS ADMIN -->
   <div id="adminModal" class="no-print hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
       <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
@@ -290,17 +298,25 @@
         <button type="button" id="btnVerifyPin" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm cursor-pointer">Verifikasi PIN</button>
       </div>
 
-      <div id="adminPanelContent" class="hidden p-5 space-y-5 overflow-y-auto text-xs">
+      <div id="adminPanelContent" class="hidden p-5 space-y-4 overflow-y-auto text-xs">
         <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
           <div>
-            <h4 class="font-bold text-slate-800">1. Mode Simulasi / Buka Paksa</h4>
-            <p class="text-slate-500 mt-0.5">Buka kunci form di luar jam 07.00 – 08.00 WIB (hanya di perangkat admin ini).</p>
+            <h4 class="font-bold text-slate-800">1. Mode Simulasi / Buka Paksa (Jam & GPS)</h4>
+            <p class="text-slate-500 mt-0.5">Lewati kunci jam 07.00–08.00 WIB dan kunci jarak GPS (hanya di perangkat admin ini).</p>
           </div>
           <input type="checkbox" id="overrideLockCheckbox" class="w-5 h-5 accent-blue-600 cursor-pointer" />
         </div>
 
+        <div class="bg-purple-50 p-4 rounded-xl border border-purple-200 space-y-2">
+          <h4 class="font-bold text-purple-900">2. Titik Koordinat GPS Kantor LPKA</h4>
+          <p id="currentOfficeCoordText" class="text-purple-800">Koordinat: -7.968850, 110.606120 (Radius 100m)</p>
+          <button type="button" id="btnCalibrateOfficeGps" class="w-full bg-purple-700 hover:bg-purple-800 text-white font-semibold py-2 rounded-lg cursor-pointer">
+            📍 Setel Titik Kantor ke Lokasi GPS Saya Sekarang
+          </button>
+        </div>
+
         <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2.5">
-          <h4 class="font-bold text-slate-800">2. Input Keterangan Pegawai (Izin / Sakit / DL / Cuti)</h4>
+          <h4 class="font-bold text-slate-800">3. Input Keterangan Pegawai (Izin / Sakit / DL / Cuti)</h4>
           <select id="adminEmpSelect" class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"></select>
           <select id="adminStatusSelect" class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white">
             <option value="Hadir">Hadir</option>
@@ -320,7 +336,7 @@
         </div>
 
         <div class="bg-red-50 p-4 rounded-xl border border-red-200 space-y-2.5">
-          <h4 class="font-bold text-red-900">3. Pemeliharaan Data</h4>
+          <h4 class="font-bold text-red-900">4. Pemeliharaan Data</h4>
           <div class="flex gap-2">
             <button type="button" id="btnResetToday" class="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2 px-3 rounded-lg cursor-pointer">
               Reset Absen Hari Ini
@@ -345,7 +361,13 @@
         databaseURL: "https://absen-apel-lpka-default-rtdb.asia-southeast1.firebasedatabase.app"
       },
       sheetsWebhookUrl: "https://script.google.com/macros/s/AKfycbwnGlVvm6fDeD-Rh8dXab0G-5r-DMxrg-IBTNajbvbE7G27XJHkeGAOyWzDhfEaNI0/exec",
-      adminPin: "1234" // Ganti angka ini jika ingin mengubah PIN Admin
+      adminPin: "1234",
+      // Koordinat LPKA Kelas II Yogyakarta (Jl. Mgr. Sugiyopranoto No. 37A Wonosari)
+      officeLocation: {
+        lat: -7.968850,
+        lng: 110.606120,
+        maxRadiusMeters: 100
+      }
     };
     // =========================================================================
 
@@ -381,6 +403,68 @@
     let attendanceRecords = {};
     let emailBindings = {};
 
+    let officeCoords = { ...PERMANENT_CONFIG.officeLocation };
+    let userDistanceMeters = null;
+    let gpsErrorReason = null;
+
+    // Rumus Haversine untuk menghitung jarak meter antar dua titik GPS
+    function calculateDistanceMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371e3;
+      const toRad = (deg) => deg * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return Math.round(R * c);
+    }
+
+    function checkUserGPS() {
+      const banner = document.getElementById('gpsStatusBanner');
+      const textEl = document.getElementById('gpsDistanceText');
+
+      if (!navigator.geolocation) {
+        gpsErrorReason = "Browser tidak mendukung GPS.";
+        banner.className = "bg-red-50 border-b border-red-200 px-5 py-2.5 flex items-center justify-between gap-2 text-xs";
+        textEl.className = "text-red-700 font-semibold";
+        textEl.textContent = "❌ Perangkat Anda tidak mendukung pelacakan lokasi GPS.";
+        return;
+      }
+
+      textEl.textContent = "📍 Sedang mengunci titik lokasi GPS Anda...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          gpsErrorReason = null;
+          const dist = calculateDistanceMeters(
+            pos.coords.latitude,
+            pos.coords.longitude,
+            officeCoords.lat,
+            officeCoords.lng
+          );
+          userDistanceMeters = dist;
+
+          if (dist <= officeCoords.maxRadiusMeters) {
+            banner.className = "bg-emerald-50 border-b border-emerald-200 px-5 py-2.5 flex items-center justify-between gap-2 text-xs";
+            textEl.className = "text-emerald-800 font-semibold";
+            textEl.textContent = `✅ Lokasi Terverifikasi: Di dalam area LPKA (${dist} meter dari titik apel)`;
+          } else {
+            banner.className = "bg-red-50 border-b border-red-200 px-5 py-2.5 flex items-center justify-between gap-2 text-xs";
+            textEl.className = "text-red-700 font-semibold";
+            textEl.textContent = `⚠️ Di Luar Radius Kantor: Jarak Anda ${dist} meter (Maks. ${officeCoords.maxRadiusMeters}m)`;
+          }
+        },
+        (err) => {
+          userDistanceMeters = null;
+          gpsErrorReason = "Izin lokasi (GPS) ditolak atau mati. Aktifkan GPS HP & izinkan akses lokasi di browser.";
+          banner.className = "bg-amber-50 border-b border-amber-200 px-5 py-2.5 flex items-center justify-between gap-2 text-xs";
+          textEl.className = "text-amber-800 font-semibold";
+          textEl.textContent = "⚠️ GPS Tidak Aktif: Izinkan akses lokasi di browser lalu klik Cek Ulang GPS.";
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    }
+
     function getWIBDate() {
       const now = new Date();
       const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
@@ -395,7 +479,6 @@
       return `${y}-${m}-${d}`;
     }
 
-    // KUNCI WAKTU ABSENSI KETAT HANYA JAM 07:00:00 - 08:00:00 WIB
     function updateClockAndLock() {
       const wib = getWIBDate();
       const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
@@ -411,7 +494,7 @@
       const hour = wib.getHours();
       const isBefore7AM = hour < 7;
       const isAfter8AM = hour >= 8;
-      const isWithinWindow = !isBefore7AM && !isAfter8AM; // Hanya jam 07:00:00 s.d. 07:59:59 WIB
+      const isWithinWindow = !isBefore7AM && !isAfter8AM;
       const locked = !isWithinWindow && !forceUnlock;
 
       const overlay = document.getElementById('closedOverlay');
@@ -435,7 +518,7 @@
       } else {
         overlay.classList.add('hidden');
         badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-medium";
-        badge.textContent = forceUnlock && !isWithinWindow ? "🔓 Terbuka (Mode Simulasi Admin)" : "✅ Absen Terbuka (07:00–08:00 WIB)";
+        badge.textContent = forceUnlock && !isWithinWindow ? "🔓 Mode Simulasi Admin" : "✅ Absen Terbuka (07:00–08:00 WIB)";
       }
     }
 
@@ -546,6 +629,15 @@
           if (currentUser) applyUserBindingState();
         });
 
+        db.ref('settings/officeLocation').on('value', (snap) => {
+          if (snap.exists()) {
+            officeCoords = snap.val();
+            document.getElementById('currentOfficeCoordText').textContent =
+              `Koordinat: ${officeCoords.lat.toFixed(6)}, ${officeCoords.lng.toFixed(6)} (Radius ${officeCoords.maxRadiusMeters}m)`;
+            if (currentUser) checkUserGPS();
+          }
+        });
+
         auth.onAuthStateChanged((user) => {
           currentUser = user;
           if (user) {
@@ -559,6 +651,7 @@
             }
             setTimeout(resizeCanvas, 100);
             applyUserBindingState();
+            checkUserGPS();
           } else {
             document.getElementById('authGateSection').classList.remove('hidden');
             document.getElementById('attendanceFormSection').classList.add('hidden');
@@ -626,6 +719,18 @@
       const status = document.querySelector('input[name="status"]:checked').value;
 
       if (!section || !name) return alert("Pilih bidang dan nama pegawai terlebih dahulu.");
+
+      // Validasi Lokasi GPS khusus untuk status "Hadir"
+      if (status === 'Hadir' && !forceUnlock) {
+        if (gpsErrorReason || userDistanceMeters === null) {
+          checkUserGPS();
+          return alert("DITOLAK: Lokasi GPS Anda belum terdeteksi. Pastikan GPS aktif dan izinkan akses lokasi pada browser, lalu klik 'Cek Ulang GPS'.");
+        }
+        if (userDistanceMeters > officeCoords.maxRadiusMeters) {
+          return alert(`DITOLAK: Anda berada di luar area kantor LPKA Kelas II Yogyakarta (Jarak Anda: ${userDistanceMeters} meter, batas maksimal: ${officeCoords.maxRadiusMeters} meter). Absen 'Hadir Apel' hanya dapat dilakukan di lingkungan kantor.`);
+        }
+      }
+
       if (status === 'Hadir' && !hasSignature) {
         return alert("Silakan bubuhkan tanda tangan pada kotak yang tersedia.");
       }
@@ -649,6 +754,7 @@
       const sigData = hasSignature ? canvas.toDataURL('image/png') : "";
       const timeStampStr = `${String(wib.getHours()).padStart(2, '0')}:${String(wib.getMinutes()).padStart(2, '0')}`;
       const todayKey = getTodayKey();
+      const jarakInfo = userDistanceMeters !== null ? `${userDistanceMeters}m dari kantor` : "Luar Kantor / Admin";
 
       const record = {
         tanggal: todayKey,
@@ -657,7 +763,8 @@
         status,
         signature: sigData,
         time: timeStampStr,
-        email
+        email,
+        jarak: jarakInfo
       };
 
       const safeEmpKey = name.replace(/[.#$\[\]]/g, '_');
@@ -674,7 +781,7 @@
         nama: name,
         status: status,
         email: email,
-        tandaTangan: hasSignature ? "Ada TTD Digital" : "-"
+        tandaTangan: hasSignature ? `Ada TTD (${jarakInfo})` : jarakInfo
       });
 
       submitBtn.disabled = false;
@@ -785,7 +892,7 @@
     }
 
     function exportCSV() {
-      let csv = "No,Bidang/Seksi,Nama Pegawai,Status Kehadiran,Waktu Absen,Email Akun\r\n";
+      let csv = "No,Bidang/Seksi,Nama Pegawai,Status Kehadiran,Waktu Absen,Lokasi/Jarak,Email Akun\r\n";
       let no = 1;
       Object.entries(EMPLOYEES_DATA).forEach(([sec, names]) => {
         names.forEach(name => {
@@ -793,8 +900,9 @@
           const rec = attendanceRecords[safeKey];
           const status = rec ? rec.status : "Belum Absen";
           const time = rec ? rec.time : "-";
+          const jarak = rec ? (rec.jarak || "-") : "-";
           const email = rec ? (rec.email || "Admin") : "-";
-          csv += `${no++},"${sec}","${name}","${status}","${time}","${email}"\r\n`;
+          csv += `${no++},"${sec}","${name}","${status}","${time}","${jarak}","${email}"\r\n`;
         });
       });
 
@@ -814,7 +922,6 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      // Tombol Admin hanya tampil jika URL memakai ?admin=1 atau setelah ketuk jam 5 kali
       const btnAdmin = document.getElementById('btnOpenAdminTop');
       if (window.location.search.includes('admin=1')) {
         btnAdmin.classList.remove('hidden');
@@ -853,6 +960,25 @@
         updateClockAndLock();
       });
 
+      document.getElementById('btnCalibrateOfficeGps').addEventListener('click', () => {
+        if (!navigator.geolocation) return alert("Browser tidak mendukung GPS.");
+        navigator.geolocation.getCurrentPosition(async (pos) => {
+          const newLoc = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            maxRadiusMeters: 100
+          };
+          if (isCloudConnected && db) {
+            await db.ref('settings/officeLocation').set(newLoc);
+          }
+          officeCoords = newLoc;
+          checkUserGPS();
+          alert(`Berhasil! Titik kantor LPKA diperbarui ke posisi Anda sekarang (${newLoc.lat.toFixed(6)}, ${newLoc.lng.toFixed(6)}) dengan radius 100 meter.`);
+        }, () => {
+          alert("Gagal mengambil lokasi GPS Anda saat ini. Pastikan GPS aktif.");
+        }, { enableHighAccuracy: true });
+      });
+
       document.getElementById('btnAdminSetStatus').addEventListener('click', async () => {
         const name = document.getElementById('adminEmpSelect').value;
         const status = document.getElementById('adminStatusSelect').value;
@@ -875,7 +1001,8 @@
             status,
             signature: "",
             time: "Input Admin",
-            email: "Admin Piket"
+            email: "Admin Piket",
+            jarak: "Input Admin"
           };
           if (isCloudConnected && db) await db.ref(`attendance/${todayKey}/${safeKey}`).set(rec);
           await sendToGoogleSheets({
@@ -885,7 +1012,7 @@
             nama: name,
             status: status,
             email: "Admin Piket",
-            tandaTangan: "-"
+            tandaTangan: "Input Admin"
           });
           alert(`Status ${name} diperbarui menjadi: ${status}.`);
         }
@@ -905,6 +1032,7 @@
         alert("Seluruh ikatan akun Gmail berhasil direset.");
       });
 
+      document.getElementById('btnRefreshGps').addEventListener('click', checkUserGPS);
       document.getElementById('btnGoogleLogin').addEventListener('click', loginWithGoogle);
       document.getElementById('btnLogout').addEventListener('click', () => { if (auth) auth.signOut(); });
       document.getElementById('sectionSelect').addEventListener('change', () => populateEmployees());
