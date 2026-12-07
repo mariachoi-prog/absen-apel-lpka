@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daftar Absen Apel Pagi - LPKA Kelas II Yogyakarta</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Firebase SDKs (Compat v10) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    canvas { touch-action: none; }
+
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      body { background: #fff !important; color: #000 !important; font-size: 10pt; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .print-border { border: 1px solid #000 !important; }
+      table { width: 100%; border-collapse: collapse; page-break-inside: auto; }
+      tr { page-break-inside: avoid; page-break-after: auto; }
+      th, td { border: 1px solid #000 !important; padding: 4px 6px !important; font-size: 9pt !important; }
+      thead { display: table-header-group; }
+    }
+    .print-only { display: none; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+  <!-- KOP SURAT RESMI (TAMPILAN LAYAR) -->
+  <header class="no-print bg-slate-900 text-white shadow-md border-b-4 border-amber-500">
+    <div class="max-w-5xl mx-auto px-4 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div class="text-center md:text-left">
+          <p class="text-[11px] tracking-wider uppercase text-amber-400 font-semibold">Kementerian Imigrasi dan Pemasyarakatan Republik Indonesia</p>
+          <p class="text-xs text-slate-300">Direktorat Jenderal Pemasyarakatan • Kantor Wilayah Daerah Istimewa Yogyakarta</p>
+          <h1 class="text-base md:text-lg font-bold tracking-tight mt-0.5">LEMBAGA PEMBINAAN KHUSUS ANAK KELAS II YOGYAKARTA</h1>
+          <p class="text-[11px] text-slate-400">Alamat: Jln. Mgr. Sugiyopranoto No. 37A Wonosari Gunungkidul Telp (0274) 392088 • Email: lpkajogja@gmail.com</p>
+        </div>
+        <div class="flex flex-col items-center md:items-end bg-slate-800/80 px-4 py-2.5 rounded-xl border border-slate-700 shrink-0">
+          <span id="liveDate" class="text-xs text-slate-300 font-medium">Senin, 7 Desember 2026</span>
+          <span id="liveClock" class="text-xl font-bold font-mono text-amber-400 tracking-wider">07:30:00 WIB</span>
+          <span class="text-[11px] text-slate-400">Batas Absen: <strong class="text-white">08:00:00 WIB</strong></span>
+        </div>
+      </div>
+
+      <!-- Status Bar & Tombol Admin -->
+      <div class="mt-3 pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span id="cloudBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-medium">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            Mode Lokal (Belum Terhubung Cloud)
+          </span>
+          <span id="sheetsBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-700 text-slate-300 border border-slate-600 font-medium">
+            Google Sheets: Belum Aktif
+          </span>
+          <span id="lockStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-medium">
+            Absen Terbuka
+          </span>
+        </div>
+        <button onclick="openAdminModal()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-600 transition flex items-center gap-1.5 font-medium">
+          <span>⚙️</span> Pengaturan Admin
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- KOP SURAT CETAK (PDF / PRINT ONLY - TANPA LOGO) -->
+  <div class="print-only text-center border-b-2 border-black pb-2 mb-3">
+    <div class="text-[10pt] font-semibold uppercase">Kementerian Imigrasi dan Pemasyarakatan Republik Indonesia</div>
+    <div class="text-[9.5pt] font-semibold uppercase">Direktorat Jenderal Pemasyarakatan</div>
+    <div class="text-[9.5pt] font-semibold uppercase">Kantor Wilayah Daerah Istimewa Yogyakarta</div>
+    <div class="text-[11pt] font-bold uppercase">Lembaga Pembinaan Khusus Anak Kelas II Yogyakarta</div>
+    <div class="text-[8.5pt]">Alamat: Jln. Mgr. Sugiyopranoto No. 37A Wonosari Gunungkidul Telp (0274) 392088 Pos</div>
+    <div class="text-[8.5pt]">email: lpkajogja@gmail.com</div>
+    <div class="mt-2 pt-1 border-t border-black font-bold text-[10.5pt] uppercase">Daftar Absen Apel Pagi Pegawai LPKA Kelas II Yogyakarta</div>
+    <div class="text-left text-[9pt] mt-1">
+      Hari / Tanggal : <span id="printDateText"></span> &nbsp;|&nbsp; Waktu Apel : 07.30 WIB (Tutup 08.00 WIB)
+    </div>
+  </div>
+
+  <!-- KONTEN UTAMA -->
+  <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- BANNER PERINGATAN JIKA CLOUD BELUM DIATUR -->
+    <div id="setupAlert" class="no-print bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-xl shadow-sm">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-amber-900">Konfigurasi Cloud, Gmail & Google Sheets Belum Diisi</h3>
+          <p class="text-xs text-amber-800 mt-1">Klik tombol <strong>Pengaturan Admin</strong> di kanan atas (PIN default: <strong>1234</strong>) untuk mengisi <strong>Firebase</strong> dan <strong>Webhook URL Google Sheets</strong> agar setiap absen otomatis masuk ke spreadsheet Anda.</p>
+        </div>
+        <button onclick="openAdminModal()" class="shrink-0 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-3 py-2 rounded-lg">Isi Sekarang</button>
+      </div>
+    </div>
+
+    <!-- GERBANG LOGIN GOOGLE (ANTI TITIP ABSEN) -->
+    <section id="authGateSection" class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8 text-center max-w-lg mx-auto">
+      <div class="w-14 h-14 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl font-bold border border-blue-100">
+        🔐
+      </div>
+      <h2 class="text-lg font-bold text-slate-900">Verifikasi Akun Gmail Pribadi</h2>
+      <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+        Untuk mencegah titip absen, setiap pegawai wajib masuk menggunakan <strong>akun Google (Gmail) pribadi</strong>. Satu akun Gmail otomatis dikunci permanen untuk <strong>1 nama pegawai</strong> tanpa perlu persetujuan manual setiap hari.
+      </p>
+
+      <div class="mt-6 space-y-3">
+        <button id="btnGoogleLogin" onclick="loginWithGoogle()" class="w-full flex items-center justify-center gap-3 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm py-3 px-4 rounded-xl border-2 border-slate-200 shadow-sm transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+          </svg>
+          Masuk dengan Google (Gmail Pribadi)
+        </button>
+      </div>
+      <p id="authErrorMsg" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg p-2.5 mt-4"></p>
+    </section>
+
+    <!-- AREA FORM ABSENSI (MUNCUL SETELAH LOGIN GOOGLE) -->
+    <section id="attendanceFormSection" class="hidden no-print grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Kolom Kiri: Form Pengisian -->
+      <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden relative">
+        <!-- Info Akun Login -->
+        <div class="bg-slate-50 px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img id="userAvatar" src="" alt="" class="w-8 h-8 rounded-full border border-slate-300 hidden" />
+            <div class="truncate">
+              <p id="userEmailText" class="text-xs font-bold text-slate-800 truncate">email@gmail.com</p>
+              <p id="boundEmployeeInfo" class="text-[11px] text-emerald-700 font-medium">Akun terverifikasi • Siap absen</p>
+            </div>
+          </div>
+          <button onclick="logoutGoogle()" class="text-xs text-red-600 hover:bg-red-50 px-2.5 py-1 rounded-lg font-medium border border-red-200 shrink-0">Keluar</button>
+        </div>
+
+        <!-- Overlay Terkunci Lewat Jam 08:00 WIB -->
+        <div id="closedOverlay" class="hidden absolute inset-0 top-[57px] bg-slate-900/85 backdrop-blur-sm z-20 flex flex-col items-center justify-center p-6 text-center text-white">
+          <div class="w-14 h-14 rounded-full bg-red-500/20 border border-red-400 flex items-center justify-center text-2xl mb-3">🔒</div>
+          <h3 class="text-lg font-bold">Waktu Absen Apel Telah Ditutup</h3>
+          <p class="text-xs text-slate-300 mt-1 max-w-sm">Pengisian absensi apel pagi otomatis dikunci tepat pukul <strong>08:00:00 WIB</strong> setiap harinya.</p>
+        </div>
+
+        <form id="absenForm" onsubmit="submitAttendance(event)" class="p-5 space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">1. Bidang / Seksi</label>
+            <select id="sectionSelect" onchange="populateEmployees()" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              <option value="">-- Pilih Bidang / Seksi --</option>
+              <option value="Pejabat Struktural">Pejabat Struktural</option>
+              <option value="Tata Usaha, Kepegawaian dan Keuangan">Tata Usaha, Kepegawaian dan Keuangan</option>
+              <option value="Registrasi">Registrasi</option>
+              <option value="WASGAKIN">WASGAKIN</option>
+              <option value="Pembinaan, Pendidikan dan Bimkemas">Pembinaan, Pendidikan dan Bimkemas</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">2. Nama Pegawai</label>
+            <select id="employeeSelect" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              <option value="">-- Pilih Nama Pegawai --</option>
+            </select>
+            <p id="lockNote" class="text-[11px] text-slate-500 mt-1">*Nama yang Anda pilih akan dikunci otomatis dengan alamat Gmail Anda.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">3. Status Kehadiran / Keterangan</label>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+              <label class="cursor-pointer border rounded-xl p-2.5 flex items-center gap-2 hover:bg-emerald-50 has-[:checked]:bg-emerald-50 has-[:checked]:border-emerald-500 has-[:checked]:font-semibold">
+                <input type="radio" name="status" value="Hadir" checked class="accent-emerald-600" onchange="toggleSignatureRequirement()" />
+                <span>✅ Hadir Apel</span>
+              </label>
+              <label class="cursor-pointer border rounded-xl p-2.5 flex items-center gap-2 hover:bg-slate-50 has-[:checked]:bg-blue-50 has-[:checked]:border-blue-500 has-[:checked]:font-semibold">
+                <input type="radio" name="status" value="Izin" class="accent-blue-600" onchange="toggleSignatureRequirement()" />
+                <span>1. Izin</span>
+              </label>
+              <label class="cursor-pointer border rounded-xl p-2.5 flex items-center gap-2 hover:bg-slate-50 has-[:checked]:bg-blue-50 has-[:checked]:border-blue-500 has-[:checked]:font-semibold">
+                <input type="radio" name="status" value="Sakit" class="accent-blue-600" onchange="toggleSignatureRequirement()" />
+                <span>2. Sakit</span>
+              </label>
+              <label class="cursor-pointer border rounded-xl p-2.5 flex items-center gap-2 hover:bg-slate-50 has-[:checked]:bg-blue-50 has-[:checked]:border-blue-500 has-[:checked]:font-semibold">
+                <input type="radio" name="status" value="DL" class="accent-blue-600" onchange="toggleSignatureRequirement()" />
+                <span>3. DL (Dinas Luar)</span>
+              </label>
+              <label class="cursor-pointer border rounded-xl p-2.5 flex items-center gap-2 hover:bg-slate-50 has-[:checked]:bg-blue-50 has-[:checked]:border-blue-500 has-[:checked]:font-semibold
