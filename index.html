@@ -52,7 +52,7 @@
             Cloud & Gmail Aktif
           </span>
           <span id="gpsTopBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/40 font-medium">
-            📍 Kunci Lokasi GPS Aktif (100m)
+            📍 Kunci Lokasi GPS Aktif (500m)
           </span>
           <span id="lockStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-medium">
             Absen Terbuka
@@ -196,7 +196,7 @@
                 <span>8. Dinas Siang</span>
               </label>
             </div>
-            <p class="text-[11px] text-slate-500 mt-1.5">*Status <strong>Hadir Apel</strong> wajib berada di area kantor LPKA (maks. 100 meter). Status Izin/Sakit/DL/Cuti tetap bisa diisi dari luar kantor.</p>
+            <p class="text-[11px] text-slate-500 mt-1.5">*Status <strong>Hadir Apel</strong> wajib berada di area kantor LPKA (maks. 500 meter). Status Izin/Sakit/DL/Cuti tetap bisa diisi dari luar kantor.</p>
           </div>
 
           <div id="signatureWrapper">
@@ -309,7 +309,7 @@
 
         <div class="bg-purple-50 p-4 rounded-xl border border-purple-200 space-y-2">
           <h4 class="font-bold text-purple-900">2. Titik Koordinat GPS Kantor LPKA</h4>
-          <p id="currentOfficeCoordText" class="text-purple-800">Koordinat: -7.968850, 110.606120 (Radius 100m)</p>
+          <p id="currentOfficeCoordText" class="text-purple-800">Koordinat: -7.968850, 110.606120 (Radius 500m)</p>
           <button type="button" id="btnCalibrateOfficeGps" class="w-full bg-purple-700 hover:bg-purple-800 text-white font-semibold py-2 rounded-lg cursor-pointer">
             📍 Setel Titik Kantor ke Lokasi GPS Saya Sekarang
           </button>
@@ -366,7 +366,7 @@
       officeLocation: {
         lat: -7.968850,
         lng: 110.606120,
-        maxRadiusMeters: 100
+        maxRadiusMeters: 500
       }
     };
     // =========================================================================
@@ -407,7 +407,6 @@
     let userDistanceMeters = null;
     let gpsErrorReason = null;
 
-    // Rumus Haversine untuk menghitung jarak meter antar dua titik GPS
     function calculateDistanceMeters(lat1, lon1, lat2, lon2) {
       const R = 6371e3;
       const toRad = (deg) => deg * Math.PI / 180;
@@ -966,14 +965,14 @@
           const newLoc = {
             lat: pos.coords.latitude,
             lng: pos.coords.longitude,
-            maxRadiusMeters: 100
+            maxRadiusMeters: 500
           };
           if (isCloudConnected && db) {
             await db.ref('settings/officeLocation').set(newLoc);
           }
           officeCoords = newLoc;
           checkUserGPS();
-          alert(`Berhasil! Titik kantor LPKA diperbarui ke posisi Anda sekarang (${newLoc.lat.toFixed(6)}, ${newLoc.lng.toFixed(6)}) dengan radius 100 meter.`);
+          alert(`Berhasil! Titik kantor LPKA diperbarui ke posisi Anda sekarang (${newLoc.lat.toFixed(6)}, ${newLoc.lng.toFixed(6)}) dengan radius 500 meter.`);
         }, () => {
           alert("Gagal mengambil lokasi GPS Anda saat ini. Pastikan GPS aktif.");
         }, { enableHighAccuracy: true });
