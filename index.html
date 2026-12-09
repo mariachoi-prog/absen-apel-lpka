@@ -39,7 +39,7 @@
           <p class="text-[11px] text-slate-400">Alamat: Jln. Mgr. Sugiyopranoto No. 37A Wonosari Gunungkidul Telp (0274) 392088 • Email: lpkajogja@gmail.com</p>
         </div>
         <div class="flex flex-col items-center md:items-end bg-slate-800/80 px-4 py-2.5 rounded-xl border border-slate-700 shrink-0">
-          <span id="liveDate" class="text-xs text-slate-300 font-medium">Selasa, 8 Desember 2026</span>
+          <span id="liveDate" class="text-xs text-slate-300 font-medium">Rabu, 9 Desember 2026</span>
           <span id="liveClock" class="text-xl font-bold font-mono text-amber-400 tracking-wider">07:00:00 WIB</span>
           <span class="text-[11px] text-slate-400">Jadwal Absen: <strong class="text-white">06:30 – 07:45 WIB</strong></span>
         </div>
@@ -52,7 +52,7 @@
             Cloud & Gmail Aktif
           </span>
           <span id="gpsTopBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/40 font-medium">
-            📍 Kunci Lokasi GPS Aktif (500m)
+            📍 Kunci Lokasi GPS Aktif (50m dari Lobi)
           </span>
           <span id="lockStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-medium">
             Absen Terbuka
@@ -89,7 +89,7 @@
       </div>
       <h2 class="text-lg font-bold text-slate-900">Verifikasi Akun Gmail Pribadi</h2>
       <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
-        Untuk mencegah titip absen & absen dari luar kantor, setiap pegawai wajib masuk menggunakan <strong>akun Google (Gmail) pribadi</strong> dan mengaktifkan <strong>izin lokasi (GPS)</strong> di area LPKA Kelas II Yogyakarta.
+        Untuk mencegah titip absen & absen dari luar gedung, setiap pegawai wajib masuk menggunakan <strong>akun Google (Gmail) pribadi</strong> dan mengaktifkan <strong>izin lokasi (GPS)</strong> tepat di area pintu masuk lobi LPKA Kelas II Yogyakarta (maks. 50 meter).
       </p>
 
       <div class="mt-6 space-y-3">
@@ -196,7 +196,7 @@
                 <span>8. Dinas Siang</span>
               </label>
             </div>
-            <p class="text-[11px] text-slate-500 mt-1.5">*Status <strong>Hadir Apel</strong> wajib berada di area kantor LPKA (maks. 500 meter). Status Izin/Sakit/DL/Cuti tetap bisa diisi dari luar kantor.</p>
+            <p class="text-[11px] text-slate-500 mt-1.5">*Status <strong>Hadir Apel</strong> wajib berada di area pintu masuk lobi LPKA (maks. 50 meter). Status Izin/Sakit/DL/Cuti tetap bisa diisi dari luar kantor.</p>
           </div>
 
           <div id="signatureWrapper">
@@ -324,12 +324,13 @@
           </label>
         </div>
 
-        <!-- 2. KOORDINAT GPS -->
+        <!-- 2. KOORDINAT GPS PINTU LOBI -->
         <div class="bg-purple-50 p-4 rounded-xl border border-purple-200 space-y-2">
-          <h4 class="font-bold text-purple-900">2. Titik Koordinat GPS Kantor LPKA</h4>
-          <p id="currentOfficeCoordText" class="text-purple-800">Koordinat: -7.968850, 110.606120 (Radius 500m)</p>
+          <h4 class="font-bold text-purple-900">2. Titik Koordinat GPS Pintu Masuk Lobi</h4>
+          <p id="currentOfficeCoordText" class="text-purple-800">Koordinat: -7.968850, 110.606120 (Radius 50m)</p>
+          <p class="text-[11px] text-purple-700">Berdirilah tepat di depan pintu masuk lobi LPKA lalu klik tombol di bawah untuk mengunci titik pusat radius 50 meter.</p>
           <button type="button" id="btnCalibrateOfficeGps" class="w-full bg-purple-700 hover:bg-purple-800 text-white font-semibold py-2 rounded-lg cursor-pointer">
-            📍 Setel Titik Kantor ke Lokasi GPS Saya Sekarang
+            📍 Setel Titik Pintu Lobi ke Lokasi GPS Saya Sekarang (50m)
           </button>
         </div>
 
@@ -372,7 +373,7 @@
 
   <script>
     // =========================================================================
-    // KONFIGURASI PERMANEN (SUDAH TERISI LENGKAP)
+    // KONFIGURASI PERMANEN (RADIUS KETAT 50 METER DARI PINTU LOBI)
     // =========================================================================
     const PERMANENT_CONFIG = {
       firebase: {
@@ -388,7 +389,7 @@
       officeLocation: {
         lat: -7.968850,
         lng: 110.606120,
-        maxRadiusMeters: 500
+        maxRadiusMeters: 50
       }
     };
     // =========================================================================
@@ -477,11 +478,11 @@
           if (dist <= officeCoords.maxRadiusMeters) {
             banner.className = "bg-emerald-50 border-b border-emerald-200 px-5 py-2.5 flex items-center justify-between gap-2 text-xs";
             textEl.className = "text-emerald-800 font-semibold";
-            textEl.textContent = `✅ Lokasi Terverifikasi: Di dalam area LPKA (${dist} meter dari titik apel)`;
+            textEl.textContent = `✅ Lokasi Terverifikasi: Di dalam area lobi LPKA (${dist} meter dari pintu lobi)`;
           } else {
             banner.className = "bg-red-50 border-b border-red-200 px-5 py-2.5 flex items-center justify-between gap-2 text-xs";
             textEl.className = "text-red-700 font-semibold";
-            textEl.textContent = `⚠️ Di Luar Radius Kantor: Jarak Anda ${dist} meter (Maks. ${officeCoords.maxRadiusMeters}m)`;
+            textEl.textContent = `⚠️ Di Luar Radius Lobi: Jarak Anda ${dist} meter (Maks. ${officeCoords.maxRadiusMeters}m)`;
           }
         },
         () => {
@@ -693,9 +694,14 @@
 
         db.ref('settings/officeLocation').on('value', (snap) => {
           if (snap.exists()) {
-            officeCoords = snap.val();
+            const savedLoc = snap.val();
+            officeCoords = {
+              lat: savedLoc.lat,
+              lng: savedLoc.lng,
+              maxRadiusMeters: 50
+            };
             document.getElementById('currentOfficeCoordText').textContent =
-              `Koordinat: ${officeCoords.lat.toFixed(6)}, ${officeCoords.lng.toFixed(6)} (Radius ${officeCoords.maxRadiusMeters}m)`;
+              `Koordinat: ${officeCoords.lat.toFixed(6)}, ${officeCoords.lng.toFixed(6)} (Radius 50m)`;
             if (currentUser) checkUserGPS();
           }
         });
@@ -798,7 +804,7 @@
           return alert("DITOLAK: Lokasi GPS Anda belum terdeteksi. Pastikan GPS aktif dan izinkan akses lokasi pada browser, lalu klik 'Cek Ulang GPS'.");
         }
         if (userDistanceMeters > officeCoords.maxRadiusMeters) {
-          return alert(`DITOLAK: Anda berada di luar area kantor LPKA Kelas II Yogyakarta (Jarak Anda: ${userDistanceMeters} meter, batas maksimal: ${officeCoords.maxRadiusMeters} meter). Absen 'Hadir Apel' hanya dapat dilakukan di lingkungan kantor.`);
+          return alert(`DITOLAK: Anda berada di luar area pintu masuk lobi LPKA Kelas II Yogyakarta (Jarak Anda: ${userDistanceMeters} meter, batas maksimal: ${officeCoords.maxRadiusMeters} meter). Absen 'Hadir Apel' hanya dapat dilakukan di depan lobi kantor.`);
         }
       }
 
@@ -826,7 +832,7 @@
       const sigData = hasSignature ? canvas.toDataURL('image/png') : "";
       const timeStampStr = `${String(wib.getHours()).padStart(2, '0')}:${String(wib.getMinutes()).padStart(2, '0')}`;
       const todayKey = getTodayKey();
-      const jarakInfo = userDistanceMeters !== null ? `${userDistanceMeters}m dari kantor` : "Luar Kantor / Admin";
+      const jarakInfo = userDistanceMeters !== null ? `${userDistanceMeters}m dari pintu lobi` : "Luar Kantor / Admin";
 
       const record = {
         tanggal: todayKey,
@@ -1079,14 +1085,14 @@
           const newLoc = {
             lat: pos.coords.latitude,
             lng: pos.coords.longitude,
-            maxRadiusMeters: 500
+            maxRadiusMeters: 50
           };
           if (isCloudConnected && db) {
             await db.ref('settings/officeLocation').set(newLoc);
           }
           officeCoords = newLoc;
           checkUserGPS();
-          alert(`Berhasil! Titik kantor LPKA diperbarui ke posisi Anda sekarang (${newLoc.lat.toFixed(6)}, ${newLoc.lng.toFixed(6)}) dengan radius 500 meter.`);
+          alert(`Berhasil! Titik pintu lobi LPKA diperbarui ke posisi Anda sekarang (${newLoc.lat.toFixed(6)}, ${newLoc.lng.toFixed(6)}) dengan radius ketat 50 meter.`);
         }, () => {
           alert("Gagal mengambil lokasi GPS Anda saat ini. Pastikan GPS aktif.");
         }, { enableHighAccuracy: true });
