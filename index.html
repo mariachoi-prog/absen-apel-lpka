@@ -39,7 +39,7 @@
           <p class="text-[11px] text-slate-400">Alamat: Jln. Mgr. Sugiyopranoto No. 37A Wonosari Gunungkidul Telp (0274) 392088 • Email: lpkajogja@gmail.com</p>
         </div>
         <div class="flex flex-col items-center md:items-end bg-slate-800/80 px-4 py-2.5 rounded-xl border border-slate-700 shrink-0">
-          <span id="liveDate" class="text-xs text-slate-300 font-medium">Rabu, 9 Desember 2026</span>
+          <span id="liveDate" class="text-xs text-slate-300 font-medium">Kamis, 10 Desember 2026</span>
           <span id="liveClock" class="text-xl font-bold font-mono text-amber-400 tracking-wider">07:00:00 WIB</span>
           <span class="text-[11px] text-slate-400">Jadwal Absen: <strong class="text-white">06:30 – 07:45 WIB</strong></span>
         </div>
@@ -847,25 +847,31 @@
 
       const safeEmpKey = name.replace(/[.#$\[\]]/g, '_');
 
-      if (isCloudConnected && db) {
-        await db.ref(`emailBindings/${emailKey}`).set(name);
-        await db.ref(`attendance/${todayKey}/${safeEmpKey}`).set(record);
+      try {
+        if (isCloudConnected && db) {
+          await db.ref(`emailBindings/${emailKey}`).set(name);
+          await db.ref(`attendance/${todayKey}/${safeEmpKey}`).set(record);
+        }
+
+        await sendToGoogleSheets({
+          tanggal: todayKey,
+          waktu: timeStampStr + " WIB",
+          bidang: section,
+          nama: name,
+          status: status,
+          email: email,
+          tandaTangan: hasSignature ? `Ada TTD (${jarakInfo})` : jarakInfo
+        });
+
+        clearSignature();
+        alert(`Berhasil! Absensi apel pagi untuk ${name} (${status}) tercatat pukul ${timeStampStr} WIB.`);
+      } catch (err) {
+        console.error("Error saat menyimpan absensi:", err);
+        alert("Gagal menyimpan absensi: " + (err && err.message ? err.message : err));
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Simpan & Kirim Absensi";
       }
-
-      await sendToGoogleSheets({
-        tanggal: todayKey,
-        waktu: timeStampStr + " WIB",
-        bidang: section,
-        nama: name,
-        status: status,
-        email: email,
-        tandaTangan: hasSignature ? `Ada TTD (${jarakInfo})` : jarakInfo
-      });
-
-      submitBtn.disabled = false;
-      submitBtn.textContent = "Simpan & Kirim Absensi";
-      clearSignature();
-      alert(`Berhasil! Absensi apel pagi untuk ${name} (${status}) tercatat pukul ${timeStampStr} WIB.`);
     }
 
     function renderTables() {
@@ -1087,12 +1093,16 @@
             lng: pos.coords.longitude,
             maxRadiusMeters: 50
           };
-          if (isCloudConnected && db) {
-            await db.ref('settings/officeLocation').set(newLoc);
+          try {
+            if (isCloudConnected && db) {
+              await db.ref('settings/officeLocation').set(newLoc);
+            }
+            officeCoords = newLoc;
+            checkUserGPS();
+            alert(`Berhasil! Titik pintu lobi LPKA diperbarui ke posisi Anda sekarang (${newLoc.lat.toFixed(6)}, ${newLoc.lng.toFixed(6)}) dengan radius ketat 50 meter.`);
+          } catch (err) {
+            alert("Gagal menyimpan koordinat ke Firebase: " + err.message);
           }
-          officeCoords = newLoc;
-          checkUserGPS();
-          alert(`Berhasil! Titik pintu lobi LPKA diperbarui ke posisi Anda sekarang (${newLoc.lat.toFixed(6)}, ${newLoc.lng.toFixed(6)}) dengan radius ketat 50 meter.`);
         }, () => {
           alert("Gagal mengambil lokasi GPS Anda saat ini. Pastikan GPS aktif.");
         }, { enableHighAccuracy: true });
@@ -1110,48 +1120,60 @@
           if (list.includes(name)) secFound = sec;
         });
 
-        if (status === "HAPUS") {
-          if (isCloudConnected && db) await db.ref(`attendance/${todayKey}/${safeKey}`).remove();
-          alert(`Status absensi ${name} berhasil direset.`);
-        } else {
-          const rec = {
-            tanggal: todayKey,
-            name,
-            section: secFound,
-            status,
-            signature: "",
-            time: "Input Admin",
-            email: currentUser.email,
-            jarak: "Input Admin"
-          };
-          if (isCloudConnected && db) await db.ref(`attendance/${todayKey}/${safeKey}`).set(rec);
-          await sendToGoogleSheets({
-            tanggal: todayKey,
-            waktu: "Input Admin",
-            bidang: secFound,
-            nama: name,
-            status: status,
-            email: currentUser.email,
-            tandaTangan: "Input Admin"
-          });
-          alert(`Status ${name} diperbarui menjadi: ${status}.`);
+        try {
+          if (status === "HAPUS") {
+            if (isCloudConnected && db) await db.ref(`attendance/${todayKey}/${safeKey}`).remove();
+            alert(`Status absensi ${name} berhasil direset.`);
+          } else {
+            const rec = {
+              tanggal: todayKey,
+              name,
+              section: secFound,
+              status,
+              signature: "",
+              time: "Input Admin",
+              email: currentUser.email,
+              jarak: "Input Admin"
+            };
+            if (isCloudConnected && db) await db.ref(`attendance/${todayKey}/${safeKey}`).set(rec);
+            await sendToGoogleSheets({
+              tanggal: todayKey,
+              waktu: "Input Admin",
+              bidang: secFound,
+              nama: name,
+              status: status,
+              email: currentUser.email,
+              tandaTangan: "Input Admin"
+            });
+            alert(`Status ${name} diperbarui menjadi: ${status}.`);
+          }
+        } catch (err) {
+          alert("Gagal memproses aksi admin: " + err.message);
         }
       });
 
       document.getElementById('btnResetToday').addEventListener('click', async () => {
         if (!isCurrentUserAdmin()) return alert("Hanya Admin yang dapat mereset data.");
         if (!confirm("Yakin ingin menghapus seluruh data absensi hari ini?")) return;
-        const todayKey = getTodayKey();
-        if (isCloudConnected && db) await db.ref(`attendance/${todayKey}`).remove();
-        alert("Seluruh absensi hari ini telah direset.");
+        try {
+          const todayKey = getTodayKey();
+          if (isCloudConnected && db) await db.ref(`attendance/${todayKey}`).remove();
+          alert("Seluruh absensi hari ini telah direset.");
+        } catch (err) {
+          alert("Gagal mereset absensi: " + err.message);
+        }
       });
 
       document.getElementById('btnResetBindings').addEventListener('click', async () => {
         if (!isCurrentUserAdmin()) return alert("Hanya Admin yang dapat mereset ikatan Gmail.");
         if (!confirm("Yakin ingin melepas semua ikatan akun Gmail pegawai?")) return;
-        if (isCloudConnected && db) await db.ref('emailBindings').remove();
-        emailBindings = {};
-        alert("Seluruh ikatan akun Gmail berhasil direset.");
+        try {
+          if (isCloudConnected && db) await db.ref('emailBindings').remove();
+          emailBindings = {};
+          alert("Seluruh ikatan akun Gmail berhasil direset.");
+        } catch (err) {
+          alert("Gagal mereset ikatan Gmail: " + err.message);
+        }
       });
 
       document.getElementById('btnRefreshGps').addEventListener('click', checkUserGPS);
