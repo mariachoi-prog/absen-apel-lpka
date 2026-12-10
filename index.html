@@ -184,16 +184,12 @@
                 <span>5. Cuti Tahunan</span>
               </label>
               <label class="cursor-pointer border rounded-xl p-2.5 flex items-center gap-2 hover:bg-slate-50 has-[:checked]:bg-blue-50 has-[:checked]:border-blue-500 has-[:checked]:font-semibold">
-                <input type="radio" name="status" value="TK" class="accent-blue-600" />
-                <span>6. TK</span>
-              </label>
-              <label class="cursor-pointer border rounded-xl p-2.5 flex items-center gap-2 hover:bg-slate-50 has-[:checked]:bg-blue-50 has-[:checked]:border-blue-500 has-[:checked]:font-semibold">
-                <input type="radio" name="status" value="Dinas Pengawalan" class="accent-blue-600" />
-                <span>7. Pengawalan</span>
+                <input type="radio" name="status" value="Terlambat" class="accent-blue-600" />
+                <span>6. Terlambat</span>
               </label>
               <label class="cursor-pointer border rounded-xl p-2.5 flex items-center gap-2 hover:bg-slate-50 has-[:checked]:bg-blue-50 has-[:checked]:border-blue-500 has-[:checked]:font-semibold">
                 <input type="radio" name="status" value="Dinas Siang" class="accent-blue-600" />
-                <span>8. Dinas Siang</span>
+                <span>7. Dinas Siang</span>
               </label>
             </div>
             <p class="text-[11px] text-slate-500 mt-1.5">*Status <strong>Hadir Apel</strong> wajib berada di area pintu masuk lobi LPKA (maks. 50 meter). Status Izin/Sakit/DL/Cuti tetap bisa diisi dari luar kantor.</p>
@@ -236,16 +232,15 @@
           </div>
 
           <div class="mt-4">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Rincian Keterangan (Sesuai Blangko)</p>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Rincian Keterangan</p>
             <div class="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-200">
               <div class="flex justify-between"><span>1. Izin</span><strong id="cntIzin">0 Org</strong></div>
               <div class="flex justify-between"><span>5. Cuti Tahunan</span><strong id="cntCuti">0 Org</strong></div>
               <div class="flex justify-between"><span>2. Sakit</span><strong id="cntSakit">0 Org</strong></div>
-              <div class="flex justify-between"><span>6. TK</span><strong id="cntTK">0 Org</strong></div>
+              <div class="flex justify-between"><span>6. Terlambat</span><strong id="cntTerlambat">0 Org</strong></div>
               <div class="flex justify-between"><span>3. DL (Dinas Luar)</span><strong id="cntDL">0 Org</strong></div>
-              <div class="flex justify-between"><span>7. Dinas Pengawalan</span><strong id="cntPengawalan">0 Org</strong></div>
+              <div class="flex justify-between"><span>7. Dinas Siang</span><strong id="cntDinasSiang">0 Org</strong></div>
               <div class="flex justify-between"><span>4. ILP</span><strong id="cntILP">0 Org</strong></div>
-              <div class="flex justify-between"><span>8. Dinas Siang</span><strong id="cntDinasSiang">0 Org</strong></div>
             </div>
           </div>
         </div>
@@ -345,9 +340,8 @@
             <option value="DL">3. DL (Dinas Luar)</option>
             <option value="ILP">4. ILP (Izin Lepas Piket)</option>
             <option value="Cuti Tahunan">5. Cuti Tahunan</option>
-            <option value="TK">6. TK (Tanpa Keterangan)</option>
-            <option value="Dinas Pengawalan">7. Dinas Pengawalan</option>
-            <option value="Dinas Siang">8. Dinas Siang</option>
+            <option value="Terlambat">6. Terlambat</option>
+            <option value="Dinas Siang">7. Dinas Siang</option>
             <option value="HAPUS">❌ Hapus / Reset Status Pegawai Ini</option>
           </select>
           <button type="button" id="btnAdminSetStatus" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg cursor-pointer">
@@ -880,7 +874,7 @@
 
       let stats = {
         Hadir: 0, Izin: 0, Sakit: 0, DL: 0, ILP: 0,
-        "Cuti Tahunan": 0, TK: 0, "Dinas Pengawalan": 0, "Dinas Siang": 0
+        "Cuti Tahunan": 0, Terlambat: 0, "Dinas Siang": 0
       };
 
       Object.entries(EMPLOYEES_DATA).forEach(([section, names]) => {
@@ -959,8 +953,7 @@
       document.getElementById('cntDL').textContent = `${stats.DL} Org`;
       document.getElementById('cntILP').textContent = `${stats.ILP} Org`;
       document.getElementById('cntCuti').textContent = `${stats["Cuti Tahunan"]} Org`;
-      document.getElementById('cntTK').textContent = `${stats.TK} Org`;
-      document.getElementById('cntPengawalan').textContent = `${stats["Dinas Pengawalan"]} Org`;
+      document.getElementById('cntTerlambat').textContent = `${stats.Terlambat} Org`;
       document.getElementById('cntDinasSiang').textContent = `${stats["Dinas Siang"]} Org`;
 
       document.getElementById('printSummaryGrid').innerHTML = `
@@ -969,9 +962,8 @@
         <div>3. DL : <strong>${stats.DL}</strong> Orang</div>
         <div>4. ILP : <strong>${stats.ILP}</strong> Orang</div>
         <div>5. Cuti Tahunan : <strong>${stats["Cuti Tahunan"]}</strong> Orang</div>
-        <div>6. TK : <strong>${stats.TK}</strong> Orang</div>
-        <div>7. Pengawalan : <strong>${stats["Dinas Pengawalan"]}</strong> Orang</div>
-        <div>8. Dinas Siang : <strong>${stats["Dinas Siang"]}</strong> Orang</div>
+        <div>6. Terlambat : <strong>${stats.Terlambat}</strong> Orang</div>
+        <div>7. Dinas Siang : <strong>${stats["Dinas Siang"]}</strong> Orang</div>
       `;
     }
 
