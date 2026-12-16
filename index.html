@@ -5,13 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Daftar Absen Apel Pagi - LPKA Kelas II Yogyakarta</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     body { font-family: 'Inter', sans-serif; }
     canvas { touch-action: none; }
+    #liveQrBox img, #liveQrBox canvas { margin: 0 auto; border-radius: 12px; }
 
     @media print {
       @page { size: A4 portrait; margin: 12mm; }
@@ -39,7 +41,7 @@
           <p class="text-[11px] text-slate-400">Alamat: Jln. Mgr. Sugiyopranoto No. 37A Wonosari Gunungkidul Telp (0274) 392088 • Email: lpkajogja@gmail.com</p>
         </div>
         <div class="flex flex-col items-center md:items-end bg-slate-800/80 px-4 py-2.5 rounded-xl border border-slate-700 shrink-0">
-          <span id="liveDate" class="text-xs text-slate-300 font-medium">Kamis, 10 Desember 2026</span>
+          <span id="liveDate" class="text-xs text-slate-300 font-medium">Kamis, 17 Desember 2026</span>
           <span id="liveClock" class="text-xl font-bold font-mono text-amber-400 tracking-wider">07:00:00 WIB</span>
           <span class="text-[11px] text-slate-400">Jadwal Absen: <strong class="text-white">06:30 – 07:45 WIB</strong></span>
         </div>
@@ -52,15 +54,20 @@
             Cloud & Gmail Aktif
           </span>
           <span id="gpsTopBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/40 font-medium">
-            📍 Kunci Lokasi GPS Aktif (50m dari Lobi)
+            📍 GPS 50m + QR Dinamis
           </span>
           <span id="lockStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-medium">
             Absen Terbuka
           </span>
         </div>
-        <button type="button" id="btnOpenAdminTop" class="hidden text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-600 transition items-center gap-1.5 font-medium cursor-pointer">
-          <span>⚙️</span> Panel Admin
-        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnOpenQrDisplayTop" class="hidden text-xs bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-1.5 rounded-lg font-bold transition items-center gap-1.5 cursor-pointer shadow-sm">
+            <span>📺</span> Layar QR Live
+          </button>
+          <button type="button" id="btnOpenAdminTop" class="hidden text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-600 transition items-center gap-1.5 font-medium cursor-pointer">
+            <span>⚙️</span> Panel Admin
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -89,8 +96,11 @@
       </div>
       <h2 class="text-lg font-bold text-slate-900">Verifikasi Akun Gmail Pribadi</h2>
       <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
-        Untuk mencegah titip absen & absen dari luar gedung, setiap pegawai wajib masuk menggunakan <strong>akun Google (Gmail) pribadi</strong> dan mengaktifkan <strong>izin lokasi (GPS)</strong> tepat di area pintu masuk lobi LPKA Kelas II Yogyakarta (maks. 50 meter).
+        Setiap pegawai wajib masuk menggunakan <strong>akun Google (Gmail) pribadi</strong>, men-scan <strong>QR Live di lobi</strong>, dan mengaktifkan <strong>izin lokasi (GPS)</strong> di area pintu masuk lobi LPKA (maks. 50 meter).
       </p>
+      <div id="preLoginTokenNote" class="hidden mt-3 text-[11px] bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg px-3 py-2 font-medium">
+        🎟️ Tiket QR Live terdeteksi! Silakan masuk dengan Gmail Anda untuk mengklaim tiket ini.
+      </div>
 
       <div class="mt-6 space-y-3">
         <button type="button" id="btnGoogleLogin" class="w-full flex items-center justify-center gap-3 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm py-3 px-4 rounded-xl border-2 border-slate-200 shadow-sm transition cursor-pointer">
@@ -118,6 +128,11 @@
             </div>
           </div>
           <button type="button" id="btnLogout" class="text-xs text-red-600 hover:bg-red-50 px-2.5 py-1 rounded-lg font-medium border border-red-200 shrink-0 cursor-pointer">Keluar</button>
+        </div>
+
+        <!-- Status Tiket QR Sekali Pakai -->
+        <div id="qrTokenStatusBanner" class="bg-slate-100 border-b border-slate-200 px-5 py-2 flex items-center justify-between gap-2 text-xs">
+          <span id="qrTokenStatusText" class="text-slate-700 font-medium">🎟️ Memeriksa tiket QR Live...</span>
         </div>
 
         <!-- Status Jarak GPS Real-time -->
@@ -192,7 +207,7 @@
                 <span>7. Dinas Siang</span>
               </label>
             </div>
-            <p class="text-[11px] text-slate-500 mt-1.5">*Status <strong>Hadir Apel</strong> wajib berada di area pintu masuk lobi LPKA (maks. 50 meter). Status Izin/Sakit/DL/Cuti tetap bisa diisi dari luar kantor.</p>
+            <p class="text-[11px] text-slate-500 mt-1.5">*Status <strong>Hadir Apel</strong> wajib men-scan QR Live lobi & berada di radius 50 meter. Status Izin/Sakit/DL/Cuti tetap bisa diisi dari luar kantor.</p>
           </div>
 
           <div id="signatureWrapper">
@@ -279,6 +294,45 @@
     </section>
   </main>
 
+  <!-- MODAL LAYAR QR LIVE LOBI (FULLSCREEN UNTUK MONITOR / TABLET PIKET) -->
+  <div id="liveQrModal" class="no-print hidden fixed inset-0 bg-slate-950 z-50 flex flex-col items-center justify-between p-6 text-white">
+    <div class="w-full max-w-4xl flex items-center justify-between border-b border-slate-800 pb-4">
+      <div>
+        <span class="text-xs uppercase tracking-widest text-amber-400 font-bold">LPKA Kelas II Yogyakarta • Sistem Presensi Apel Pagi</span>
+        <h2 class="text-xl md:text-2xl font-extrabold mt-0.5">SCAN QR LIVE DI SINI UNTUK ABSEN</h2>
+      </div>
+      <button type="button" id="btnCloseLiveQr" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-xl text-xs font-semibold border border-slate-700 cursor-pointer">
+        ✕ Tutup Layar QR
+      </button>
+    </div>
+
+    <div class="flex flex-col items-center text-center my-auto space-y-4">
+      <div id="qrScanFeedback" class="px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold tracking-wide">
+        🟢 SIAP DI-SCAN • 1 QR HANYA UNTUK 1 PEGAWAI
+      </div>
+
+      <div class="bg-white p-5 rounded-3xl shadow-2xl border-4 border-amber-400">
+        <div id="liveQrBox" class="w-64 h-64 md:w-72 md:h-72 flex items-center justify-center"></div>
+      </div>
+
+      <div class="space-y-1">
+        <p class="text-sm md:text-base font-bold text-slate-200">
+          Kode Tiket Aktif: <span id="activeTokenCodeText" class="font-mono text-amber-400">MEMUAT...</span>
+        </p>
+        <p class="text-xs text-slate-400">
+          QR otomatis berganti setiap kali di-scan 1 orang atau setiap <strong id="qrCountdownText" class="text-white">60</strong> detik.
+        </p>
+      </div>
+    </div>
+
+    <div class="w-full max-w-4xl border-t border-slate-800 pt-3 flex flex-wrap items-center justify-between text-xs text-slate-400 gap-2">
+      <span>Dilarang memfoto/menyebar kode QR • Wajib berada di area lobi (maks. 50m)</span>
+      <button type="button" id="btnForceNewQr" class="text-amber-400 hover:underline font-semibold cursor-pointer">
+        🔄 Ganti QR Sekarang
+      </button>
+    </div>
+  </div>
+
   <!-- MODAL KHUSUS ADMIN -->
   <div id="adminModal" class="no-print hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
@@ -295,6 +349,22 @@
       </div>
 
       <div id="adminPanelContent" class="hidden p-5 space-y-4 overflow-y-auto text-xs">
+        <!-- 0. LAYAR QR LIVE SEKALI PAKAI -->
+        <div class="bg-amber-50 p-4 rounded-xl border border-amber-300 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-amber-950">📺 Layar QR Dinamis Sekali Pakai (Lobi)</h4>
+            <span id="qrRequireStatusBadge" class="px-2 py-0.5 rounded bg-emerald-200 text-emerald-900 font-bold text-[10px]">Wajib QR: AKTIF</span>
+          </div>
+          <p class="text-amber-900">Tampilkan kode QR di tablet/laptop lobi. Setiap kali 1 pegawai men-scan, QR otomatis hangus dan berganti baru.</p>
+          <button type="button" id="btnLaunchLiveQrModal" class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold py-2.5 px-3 rounded-lg cursor-pointer">
+            📺 Buka Layar QR Live Lobi (Fullscreen)
+          </button>
+          <label class="flex items-center gap-2 pt-1.5 border-t border-amber-200 text-amber-950 cursor-pointer font-medium">
+            <input type="checkbox" id="requireDynamicQrCheckbox" checked class="w-4 h-4 accent-amber-600 cursor-pointer" />
+            <span>Wajibkan pegawai scan QR Live lobi untuk status "Hadir Apel"</span>
+          </label>
+        </div>
+
         <!-- 1. KONTROL BUKA/TUTUP ABSENSI TERPUSAT -->
         <div class="bg-blue-50 p-4 rounded-xl border border-blue-200 space-y-2.5">
           <div class="flex items-center justify-between">
@@ -323,7 +393,6 @@
         <div class="bg-purple-50 p-4 rounded-xl border border-purple-200 space-y-2">
           <h4 class="font-bold text-purple-900">2. Titik Koordinat GPS Pintu Masuk Lobi</h4>
           <p id="currentOfficeCoordText" class="text-purple-800">Koordinat: -7.968850, 110.606120 (Radius 50m)</p>
-          <p class="text-[11px] text-purple-700">Berdirilah tepat di depan pintu masuk lobi LPKA lalu klik tombol di bawah untuk mengunci titik pusat radius 50 meter.</p>
           <button type="button" id="btnCalibrateOfficeGps" class="w-full bg-purple-700 hover:bg-purple-800 text-white font-semibold py-2 rounded-lg cursor-pointer">
             📍 Setel Titik Pintu Lobi ke Lokasi GPS Saya Sekarang (50m)
           </button>
@@ -366,9 +435,6 @@
   </div>
 
   <script>
-    // =========================================================================
-    // KONFIGURASI PERMANEN (RADIUS KETAT 50 METER DARI PINTU LOBI)
-    // =========================================================================
     const PERMANENT_CONFIG = {
       firebase: {
         apiKey: "AIzaSyCH9KhXpKRICF8NEr0ZWyd9dvDb5V3ZuxA",
@@ -386,7 +452,6 @@
         maxRadiusMeters: 50
       }
     };
-    // =========================================================================
 
     const EMPLOYEES_DATA = {
       "Pejabat Struktural": [
@@ -413,6 +478,7 @@
     };
 
     let remoteAttendanceMode = 'auto';
+    let requireDynamicQr = true;
     let bypassGpsLocal = false;
 
     let currentUser = null;
@@ -426,6 +492,33 @@
     let userDistanceMeters = null;
     let gpsErrorReason = null;
 
+    // Variabel Tiket QR Sekali Pakai
+    let scannedTokenFromUrl = null;
+    let verifiedUserToken = null;
+    let tokenVerificationError = null;
+
+    // Variabel Layar QR Live Admin
+    let currentHostedToken = null;
+    let hostedTokenListener = null;
+    let qrRotateInterval = null;
+    let qrCountdownSec = 60;
+
+    // Tangkap parameter ?token=... dari URL saat QR di-scan
+    (function captureUrlToken() {
+      const params = new URLSearchParams(window.location.search);
+      const t = params.get('token');
+      if (t) {
+        sessionStorage.setItem('lpka_scanned_token', t);
+        // Bersihkan URL bar agar tidak mudah di-copy-paste
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+      scannedTokenFromUrl = sessionStorage.getItem('lpka_scanned_token');
+      if (scannedTokenFromUrl) {
+        const note = document.getElementById('preLoginTokenNote');
+        if (note) note.classList.remove('hidden');
+      }
+    })();
+
     function isCurrentUserAdmin() {
       if (!currentUser || !currentUser.email) return false;
       return PERMANENT_CONFIG.adminEmails
@@ -433,6 +526,160 @@
         .includes(currentUser.email.toLowerCase().trim());
     }
 
+    // Klaim tiket QR sekali pakai milik user setelah login Google
+    async function verifyAndClaimScannedToken() {
+      const banner = document.getElementById('qrTokenStatusBanner');
+      const textEl = document.getElementById('qrTokenStatusText');
+
+      if (!requireDynamicQr) {
+        banner.className = "bg-blue-50 border-b border-blue-100 px-5 py-2 flex items-center justify-between gap-2 text-xs";
+        textEl.className = "text-blue-800 font-medium";
+        textEl.textContent = "ℹ️ Mode QR Dinamis sedang dinonaktifkan oleh Admin.";
+        return;
+      }
+
+      if (!scannedTokenFromUrl) {
+        verifiedUserToken = null;
+        tokenVerificationError = "Anda belum men-scan QR Live di lobi. Untuk status 'Hadir Apel', silakan scan kode QR terbaru pada layar di lobi.";
+        banner.className = "bg-amber-50 border-b border-amber-200 px-5 py-2 flex items-center justify-between gap-2 text-xs";
+        textEl.className = "text-amber-800 font-semibold";
+        textEl.textContent = "⚠️ Belum Scan QR Lobi: Scan QR Live di lobi jika ingin absen Hadir.";
+        return;
+      }
+
+      try {
+        const tokenRef = db.ref(`qrTokens/${scannedTokenFromUrl}`);
+        const snap = await tokenRef.once('value');
+        const tokenData = snap.val();
+
+        if (!tokenData) {
+          verifiedUserToken = null;
+          tokenVerificationError = "Kode QR tidak valid atau sudah kedaluwarsa. Silakan scan ulang QR Live terbaru di layar lobi.";
+          sessionStorage.removeItem('lpka_scanned_token');
+          banner.className = "bg-red-50 border-b border-red-200 px-5 py-2 flex items-center justify-between gap-2 text-xs";
+          textEl.className = "text-red-700 font-semibold";
+          textEl.textContent = "❌ Tiket QR Tidak Valid: Silakan scan ulang QR terbaru di lobi.";
+          return;
+        }
+
+        const userEmail = currentUser.email.toLowerCase();
+
+        // Jika masih active, langsung klaim untuk user ini (memicu layar lobi ganti QR baru!)
+        if (tokenData.status === 'active') {
+          await tokenRef.update({
+            status: 'claimed',
+            claimedBy: userEmail,
+            claimedAt: Date.now()
+          });
+          verifiedUserToken = scannedTokenFromUrl;
+          tokenVerificationError = null;
+          banner.className = "bg-emerald-50 border-b border-emerald-200 px-5 py-2 flex items-center justify-between gap-2 text-xs";
+          textEl.className = "text-emerald-800 font-semibold";
+          textEl.textContent = `🎟️ Tiket QR Live Terverifikasi (${scannedTokenFromUrl})`;
+        } else if (tokenData.status === 'claimed' && tokenData.claimedBy === userEmail) {
+          verifiedUserToken = scannedTokenFromUrl;
+          tokenVerificationError = null;
+          banner.className = "bg-emerald-50 border-b border-emerald-200 px-5 py-2 flex items-center justify-between gap-2 text-xs";
+          textEl.className = "text-emerald-800 font-semibold";
+          textEl.textContent = `🎟️ Tiket QR Live Terverifikasi (${scannedTokenFromUrl})`;
+        } else {
+          // Sudah diklaim orang lain atau sudah dipakai!
+          verifiedUserToken = null;
+          tokenVerificationError = "DITOLAK: Kode QR ini sudah terpakai (1 QR hanya untuk 1 orang). Silakan scan QR Live terbaru di layar lobi.";
+          sessionStorage.removeItem('lpka_scanned_token');
+          banner.className = "bg-red-50 border-b border-red-200 px-5 py-2 flex items-center justify-between gap-2 text-xs";
+          textEl.className = "text-red-700 font-semibold";
+          textEl.textContent = "❌ QR Sudah Terpakai Orang Lain! Scan QR baru di lobi.";
+        }
+      } catch (err) {
+        console.error("Error verifikasi token QR:", err);
+      }
+    }
+
+    // =========================================================================
+    // LOGIKA LAYAR QR LIVE LOBI (ADMIN HOST)
+    // =========================================================================
+    function generateTokenId() {
+      const rand = Math.random().toString(36).substring(2, 7).toUpperCase();
+      const sec = String(Date.now()).slice(-4);
+      return `LPKA-${sec}${rand}`;
+    }
+
+    async function issueNewLiveQrToken(reasonLabel = "🟢 SIAP DI-SCAN • 1 QR HANYA UNTUK 1 PEGAWAI") {
+      if (!isCloudConnected || !db || !isCurrentUserAdmin()) return;
+
+      // Hapus listener token sebelumnya
+      if (hostedTokenListener && currentHostedToken) {
+        db.ref(`qrTokens/${currentHostedToken}`).off('value', hostedTokenListener);
+      }
+
+      const newToken = generateTokenId();
+      currentHostedToken = newToken;
+      qrCountdownSec = 60;
+
+      const feedbackEl = document.getElementById('qrScanFeedback');
+      feedbackEl.textContent = reasonLabel;
+      document.getElementById('activeTokenCodeText').textContent = newToken;
+      document.getElementById('qrCountdownText').textContent = qrCountdownSec;
+
+      // Render gambar QR Code baru
+      const box = document.getElementById('liveQrBox');
+      box.innerHTML = '';
+      const targetUrl = `${window.location.origin}${window.location.pathname}?token=${newToken}`;
+      new QRCode(box, {
+        text: targetUrl,
+        width: 256,
+        height: 256,
+        colorDark: "#0f172a",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      // Simpan token ke Firebase
+      await db.ref(`qrTokens/${newToken}`).set({
+        status: 'active',
+        createdAt: Date.now()
+      });
+
+      // Pantau real-time: begitu di-scan 1 pegawai, langsung ganti QR baru!
+      hostedTokenListener = db.ref(`qrTokens/${newToken}`).on('value', (snap) => {
+        const val = snap.val();
+        if (val && (val.status === 'claimed' || val.status === 'used')) {
+          issueNewLiveQrToken(`✅ BARU SAJA DI-SCAN (${val.claimedBy || 'Pegawai'}) • QR BARU DIBUAT!`);
+        }
+      });
+    }
+
+    function openLiveQrScreen() {
+      if (!isCurrentUserAdmin()) {
+        return alert("Hanya akun Administrator yang dapat membuka Layar QR Live Lobi.");
+      }
+      document.getElementById('adminModal').classList.add('hidden');
+      document.getElementById('liveQrModal').classList.remove('hidden');
+      issueNewLiveQrToken();
+
+      if (qrRotateInterval) clearInterval(qrRotateInterval);
+      qrRotateInterval = setInterval(() => {
+        qrCountdownSec--;
+        const cdEl = document.getElementById('qrCountdownText');
+        if (cdEl) cdEl.textContent = qrCountdownSec;
+        if (qrCountdownSec <= 0) {
+          issueNewLiveQrToken("🔄 QR DIPERBARUI OTOMATIS • SILAKAN SCAN");
+        }
+      }, 1000);
+    }
+
+    function closeLiveQrScreen() {
+      document.getElementById('liveQrModal').classList.add('hidden');
+      if (qrRotateInterval) clearInterval(qrRotateInterval);
+      if (hostedTokenListener && currentHostedToken && db) {
+        db.ref(`qrTokens/${currentHostedToken}`).off('value', hostedTokenListener);
+      }
+    }
+
+    // =========================================================================
+    // GPS, WAKTU, TANDA TANGAN & SUBMIT
+    // =========================================================================
     function calculateDistanceMeters(lat1, lon1, lat2, lon2) {
       const R = 6371e3;
       const toRad = (deg) => deg * Math.PI / 180;
@@ -504,7 +751,6 @@
       return `${y}-${m}-${d}`;
     }
 
-    // Jadwal otomatis: 06:30 WIB (390 menit) sampai sebelum 07:45 WIB (465 menit)
     function isAttendanceCurrentlyOpen() {
       if (remoteAttendanceMode === 'open') return true;
       if (remoteAttendanceMode === 'closed') return false;
@@ -686,6 +932,20 @@
           updateClockAndLock();
         });
 
+        db.ref('settings/requireDynamicQr').on('value', (snap) => {
+          requireDynamicQr = snap.exists() ? snap.val() : true;
+          const cb = document.getElementById('requireDynamicQrCheckbox');
+          const badge = document.getElementById('qrRequireStatusBadge');
+          if (cb) cb.checked = requireDynamicQr;
+          if (badge) {
+            badge.textContent = requireDynamicQr ? "Wajib QR: AKTIF" : "Wajib QR: NONAKTIF";
+            badge.className = requireDynamicQr
+              ? "px-2 py-0.5 rounded bg-emerald-200 text-emerald-900 font-bold text-[10px]"
+              : "px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-bold text-[10px]";
+          }
+          if (currentUser) verifyAndClaimScannedToken();
+        });
+
         db.ref('settings/officeLocation').on('value', (snap) => {
           if (snap.exists()) {
             const savedLoc = snap.val();
@@ -703,6 +963,7 @@
         auth.onAuthStateChanged((user) => {
           currentUser = user;
           const btnAdmin = document.getElementById('btnOpenAdminTop');
+          const btnQrTop = document.getElementById('btnOpenQrDisplayTop');
           if (user) {
             document.getElementById('authGateSection').classList.add('hidden');
             document.getElementById('attendanceFormSection').classList.remove('hidden');
@@ -715,20 +976,23 @@
             if (isCurrentUserAdmin()) {
               btnAdmin.classList.remove('hidden');
               btnAdmin.classList.add('inline-flex');
+              btnQrTop.classList.remove('hidden');
+              btnQrTop.classList.add('inline-flex');
             } else {
               btnAdmin.classList.add('hidden');
               btnAdmin.classList.remove('inline-flex');
+              btnQrTop.classList.add('hidden');
+              btnQrTop.classList.remove('inline-flex');
             }
             setTimeout(resizeCanvas, 100);
             applyUserBindingState();
+            verifyAndClaimScannedToken();
             checkUserGPS();
           } else {
             document.getElementById('authGateSection').classList.remove('hidden');
             document.getElementById('attendanceFormSection').classList.add('hidden');
-            if (!window.location.search.includes('admin=1')) {
-              btnAdmin.classList.add('hidden');
-              btnAdmin.classList.remove('inline-flex');
-            }
+            btnAdmin.classList.add('hidden');
+            btnQrTop.classList.add('hidden');
           }
         });
       } catch (err) {
@@ -792,13 +1056,20 @@
 
       if (!section || !name) return alert("Pilih bidang dan nama pegawai terlebih dahulu.");
 
+      // Cek tiket QR sekali pakai jika status Hadir & aturan QR aktif
+      if (status === 'Hadir' && requireDynamicQr && !bypassGpsLocal) {
+        if (!verifiedUserToken || tokenVerificationError) {
+          return alert(tokenVerificationError || "DITOLAK: Anda wajib men-scan kode QR Live terbaru pada layar di lobi LPKA untuk mengisi 'Hadir Apel'.");
+        }
+      }
+
       if (status === 'Hadir' && !bypassGpsLocal) {
         if (gpsErrorReason || userDistanceMeters === null) {
           checkUserGPS();
           return alert("DITOLAK: Lokasi GPS Anda belum terdeteksi. Pastikan GPS aktif dan izinkan akses lokasi pada browser, lalu klik 'Cek Ulang GPS'.");
         }
         if (userDistanceMeters > officeCoords.maxRadiusMeters) {
-          return alert(`DITOLAK: Anda berada di luar area pintu masuk lobi LPKA Kelas II Yogyakarta (Jarak Anda: ${userDistanceMeters} meter, batas maksimal: ${officeCoords.maxRadiusMeters} meter). Absen 'Hadir Apel' hanya dapat dilakukan di depan lobi kantor.`);
+          return alert(`DITOLAK: Anda berada di luar area pintu masuk lobi LPKA Kelas II Yogyakarta (Jarak Anda: ${userDistanceMeters} meter, batas maksimal: ${officeCoords.maxRadiusMeters} meter).`);
         }
       }
 
@@ -827,6 +1098,7 @@
       const timeStampStr = `${String(wib.getHours()).padStart(2, '0')}:${String(wib.getMinutes()).padStart(2, '0')}`;
       const todayKey = getTodayKey();
       const jarakInfo = userDistanceMeters !== null ? `${userDistanceMeters}m dari pintu lobi` : "Luar Kantor / Admin";
+      const tokenNote = verifiedUserToken ? ` • QR: ${verifiedUserToken}` : "";
 
       const record = {
         tanggal: todayKey,
@@ -836,7 +1108,7 @@
         signature: sigData,
         time: timeStampStr,
         email,
-        jarak: jarakInfo
+        jarak: jarakInfo + tokenNote
       };
 
       const safeEmpKey = name.replace(/[.#$\[\]]/g, '_');
@@ -845,6 +1117,18 @@
         if (isCloudConnected && db) {
           await db.ref(`emailBindings/${emailKey}`).set(name);
           await db.ref(`attendance/${todayKey}/${safeEmpKey}`).set(record);
+
+          // Hanguskan tiket QR secara permanen setelah dipakai submit
+          if (verifiedUserToken) {
+            await db.ref(`qrTokens/${verifiedUserToken}`).update({
+              status: 'used',
+              usedBy: name,
+              usedAt: Date.now()
+            });
+            sessionStorage.removeItem('lpka_scanned_token');
+            verifiedUserToken = null;
+            scannedTokenFromUrl = null;
+          }
         }
 
         await sendToGoogleSheets({
@@ -854,7 +1138,7 @@
           nama: name,
           status: status,
           email: email,
-          tandaTangan: hasSignature ? `Ada TTD (${jarakInfo})` : jarakInfo
+          tandaTangan: hasSignature ? `Ada TTD (${jarakInfo}${tokenNote})` : jarakInfo
         });
 
         clearSignature();
@@ -968,7 +1252,7 @@
     }
 
     function exportCSV() {
-      let csv = "No,Bidang/Seksi,Nama Pegawai,Status Kehadiran,Waktu Absen,Lokasi/Jarak,Email Akun\r\n";
+      let csv = "No,Bidang/Seksi,Nama Pegawai,Status Kehadiran,Waktu Absen,Lokasi/QR,Email Akun\r\n";
       let no = 1;
       Object.entries(EMPLOYEES_DATA).forEach(([sec, names]) => {
         names.forEach(name => {
@@ -1023,40 +1307,29 @@
         const label = mode === 'open' ? 'DIBUKA untuk semua HP pegawai' : mode === 'closed' ? 'DITUTUP untuk semua HP pegawai' : 'OTOMATIS (06:30 – 07:45 WIB)';
         alert(`Berhasil! Status waktu absensi diubah menjadi: ${label}.`);
       } catch (err) {
-        alert("Gagal mengubah status di server. Pastikan Rules Firebase sudah memakai email maryamasepti22@gmail.com: " + err.message);
+        alert("Gagal mengubah status di server: " + err.message);
       }
     }
 
     document.addEventListener('DOMContentLoaded', () => {
       const btnAdmin = document.getElementById('btnOpenAdminTop');
-      if (window.location.search.includes('admin=1')) {
-        btnAdmin.classList.remove('hidden');
-        btnAdmin.classList.add('inline-flex');
-      }
-
-      let tapCount = 0;
-      document.getElementById('liveClock').addEventListener('click', () => {
-        tapCount++;
-        if (tapCount >= 5) {
-          btnAdmin.classList.remove('hidden');
-          btnAdmin.classList.add('inline-flex');
-          openAdminModal();
-          tapCount = 0;
-        }
-      });
+      const btnQrTop = document.getElementById('btnOpenQrDisplayTop');
 
       btnAdmin.addEventListener('click', openAdminModal);
+      btnQrTop.addEventListener('click', openLiveQrScreen);
+      document.getElementById('btnLaunchLiveQrModal').addEventListener('click', openLiveQrScreen);
+      document.getElementById('btnCloseLiveQr').addEventListener('click', closeLiveQrScreen);
+      document.getElementById('btnForceNewQr').addEventListener('click', () => {
+        issueNewLiveQrToken("🔄 QR DIGANTI MANUAL OLEH ADMIN");
+      });
+
       document.getElementById('btnCloseAdmin').addEventListener('click', () => {
         document.getElementById('adminModal').classList.add('hidden');
       });
 
       document.getElementById('btnVerifyPin').addEventListener('click', () => {
-        if (!currentUser) {
-          return alert("Silakan login menggunakan Gmail Admin terlebih dahulu sebelum membuka Panel Admin.");
-        }
-        if (!isCurrentUserAdmin()) {
-          return alert(`AKSES DITOLAK: Akun ${currentUser.email} tidak terdaftar sebagai Administrator.`);
-        }
+        if (!currentUser) return alert("Silakan login menggunakan Gmail Admin terlebih dahulu.");
+        if (!isCurrentUserAdmin()) return alert(`AKSES DITOLAK: Akun ${currentUser.email} bukan Administrator.`);
         const pin = document.getElementById('adminPinInput').value;
         if (pin === PERMANENT_CONFIG.adminPin) {
           document.getElementById('adminPinScreen').classList.add('hidden');
@@ -1065,6 +1338,19 @@
           updateAdminModeBadge();
         } else {
           alert("PIN Admin salah!");
+        }
+      });
+
+      document.getElementById('requireDynamicQrCheckbox').addEventListener('change', async (e) => {
+        if (!isCurrentUserAdmin()) return;
+        const val = e.target.checked;
+        try {
+          if (isCloudConnected && db) {
+            await db.ref('settings/requireDynamicQr').set(val);
+          }
+          requireDynamicQr = val;
+        } catch (err) {
+          alert("Gagal mengubah pengaturan QR: " + err.message);
         }
       });
 
@@ -1091,7 +1377,7 @@
             }
             officeCoords = newLoc;
             checkUserGPS();
-            alert(`Berhasil! Titik pintu lobi LPKA diperbarui ke posisi Anda sekarang (${newLoc.lat.toFixed(6)}, ${newLoc.lng.toFixed(6)}) dengan radius ketat 50 meter.`);
+            alert(`Berhasil! Titik pintu lobi diperbarui (${newLoc.lat.toFixed(6)}, ${newLoc.lng.toFixed(6)}) radius 50m.`);
           } catch (err) {
             alert("Gagal menyimpan koordinat ke Firebase: " + err.message);
           }
